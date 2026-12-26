@@ -36,19 +36,19 @@
   };
 
   const SOUND_FILES = {
-    move: 'sounds/move.wav',
-    rotate: 'sounds/rotate.wav',
-    softdrop: 'sounds/softdrop.wav',
-    drop: 'sounds/drop.wav',
-    lock: 'sounds/lock.wav',
-    hold: 'sounds/hold.wav',
-    clear1: 'sounds/clear1.wav',
-    clear2: 'sounds/clear2.wav',
-    clear3: 'sounds/clear3.wav',
-    clear4: 'sounds/clear4.wav',
-    bomb: 'sounds/bomb.wav',
-    levelup: 'sounds/levelup.wav',
-    gameover: 'sounds/gameover.wav',
+    move: 'move.wav',
+    rotate: 'rotate.wav',
+    softdrop: 'softdrop.wav',
+    drop: 'drop.wav',
+    lock: 'lock.wav',
+    hold: 'hold.wav',
+    clear1: 'clear1.wav',
+    clear2: 'clear2.wav',
+    clear3: 'clear3.wav',
+    clear4: 'clear4.wav',
+    bomb: 'bomb.wav',
+    levelup: 'levelup.wav',
+    gameover: 'gameover.wav',
   };
   const SOUND_VOLUMES = {
     move: 0.25, rotate: 0.3, softdrop: 0.16, drop: 0.5, lock: 0.4, hold: 0.35,
