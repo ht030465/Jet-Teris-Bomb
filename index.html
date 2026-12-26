@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="俄罗斯方块">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0e18">
+<title>俄罗斯方块</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a0e18'/%3E%3Crect x='4' y='14' width='8' height='8' rx='2' fill='%2300d6ff'/%3E%3Crect x='12' y='14' width='8' height='8' rx='2' fill='%23ba7cff'/%3E%3Crect x='20' y='14' width='8' height='8' rx='2' fill='%23ffd24a'/%3E%3Crect x='12' y='6' width='8' height='8' rx='2' fill='%2356dc8c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- 顶部信息栏：暂存 / 分数 / 下一个 -->
+  <div class="hud">
+    <div class="hud-cell hold-cell">
+      <span class="lbl">暂存</span>
+      <div class="mini-frame" id="hold-frame"></div>
+    </div>
+    <div class="hud-mid">
+      <div class="score-row"><span class="lbl">分数</span><span class="score-val" id="hud-score">0</span></div>
+      <div class="high-line">最高 <span id="hud-high">0</span></div>
+      <div class="stats-row">
+        <div class="stat-col"><span class="stat-label">等级</span><span class="stat-val" id="hud-level">1</span></div>
+        <div class="stat-col"><span class="stat-label">消行</span><span class="stat-val" id="hud-lines">0</span></div>
+        <div class="stat-col"><span class="stat-label">炸弹</span><span class="stat-val bomb-val" id="hud-bombs">×0</span></div>
+      </div>
+    </div>
+    <div class="hud-cell next-cell">
+      <span class="lbl">下一个</span>
+      <div class="next-row" id="next-row"></div>
+    </div>
+  </div>
+
+  <!-- 棋盘 -->
+  <div class="board-wrap" id="board-wrap">
+    <div class="board-frame" id="board-frame">
+      <canvas id="board" class="board-canvas"></canvas>
+    </div>
+  </div>
+
+  <!-- 底部操作区 -->
+  <div class="controls">
+    <div class="ctl-row util-row">
+      <div class="util-btn" id="btn-pause">暂停</div>
+      <div class="util-btn" id="btn-restart">重开</div>
+      <div class="util-btn" id="btn-mute">声音：开</div>
+      <div class="util-btn" id="btn-lb">排行榜</div>
+      <div class="util-btn swap-btn" id="btn-swap">右手方向</div>
+    </div>
+
+    <!-- 双手操控区：方向区（▼ 软降 + 靠拢的 ◀ ▶）默认在右下角，动作区（↺ 逆转 / 暂存 / B 炸弹 / ↻ 旋转）在左下角；swap 时左右互换 -->
+    <div class="ctl-row both-row swap" id="both-row">
+      <div class="both-left">
+        <div class="pad-row">
+          <div class="key ghost-key"></div>
+          <div class="ctl key" id="btn-soft"><span class="ctl-main">▼</span><span class="ctl-sub">软降</span></div>
+          <div class="key ghost-key"></div>
+        </div>
+        <div class="pad-row move-row">
+          <div class="ctl key" id="btn-left">◀</div>
+          <div class="ctl key" id="btn-right">▶</div>
+        </div>
+      </div>
+      <div class="both-right">
+        <div class="pad-row">
+          <div class="ctl key" id="btn-ccw"><span class="ctl-main">↺</span><span class="ctl-sub">逆转</span></div>
+          <div class="ctl key" id="btn-hold"><span class="ctl-main">暂存</span><span class="ctl-sub">HOLD</span></div>
+        </div>
+        <div class="pad-row">
+          <div class="ctl key bomb-key disabled" id="btn-bomb"><span class="ctl-main bomb-main">B</span><span class="ctl-sub bomb-sub">炸弹 ×<span id="bomb-count">0</span></span></div>
+          <div class="ctl key rot-key" id="btn-cw"><span class="ctl-main">↻</span><span class="ctl-sub">旋转</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 全屏遮罩：暂停 / 游戏结束 / 排行榜 -->
+  <div class="overlay" id="ov-paused">
+    <div class="panel">
+      <div class="panel-title">已暂停</div>
+      <div class="panel-btns">
+        <div class="btn primary" id="pause-resume">继续游戏</div>
+        <div class="btn" id="pause-vibe">震动：开</div>
+        <div class="btn" id="pause-restart">重新开始</div>
+        <div class="btn" id="pause-lb">排行榜</div>
+        <div class="btn" id="pause-name">换名字</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-gameover">
+    <div class="panel">
+      <div class="panel-title">游戏结束</div>
+      <div class="go-line">玩家  <span id="go-name"></span></div>
+      <div class="go-line">得分  <span id="go-score"></span></div>
+      <div class="go-line dim" id="go-rank"></div>
+      <div class="panel-btns">
+        <div class="btn primary" id="go-again">再来一局</div>
+        <div class="btn" id="go-lb">查看排行榜</div>
+        <div class="btn" id="go-name-btn">换名字</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-leaderboard">
+    <div class="panel lb-panel">
+      <div class="panel-title">排行榜 TOP 10</div>
+      <div class="panel-sub">玩家：<span id="lb-player">—</span>　个人最高：<span id="lb-pb">—</span></div>
+      <div class="lb-head"><span class="lb-rank">排名</span><span class="lb-name">名字</span><span class="lb-score">分数</span></div>
+      <div class="lb-list" id="lb-list"></div>
+      <div class="panel-btns">
+        <div class="btn primary" id="lb-start">开始游戏</div>
+        <div class="btn primary hidden" id="lb-close">关闭</div>
+        <div class="btn hidden" id="lb-name-btn">换名字</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 名字输入 -->
+  <div class="modal-mask" id="ov-name">
+    <div class="panel name-panel">
+      <div class="panel-title" id="name-title">请输入玩家姓名</div>
+      <div class="panel-sub" id="name-sub">进入游戏前需要先登记名字</div>
+      <div class="name-row">
+        <span class="name-label">名字：</span>
+        <input class="name-input" id="name-input" maxlength="12" placeholder="最多 12 个字符" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <div class="name-hint" id="name-hint">最多 12 个字符</div>
+      <div class="panel-btns row-btns">
+        <div class="btn hidden" id="name-cancel">取消</div>
+        <div class="btn primary" id="name-confirm">确认</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script src="./game/logic.js"></script>
+<script src="./game/leaderboard.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
